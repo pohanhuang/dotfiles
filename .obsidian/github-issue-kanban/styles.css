@@ -1,0 +1,222 @@
+.gik-kanban {
+  height: 100%;
+  overflow: hidden;
+}
+
+.gik-board {
+  display: flex;
+  gap: 12px;
+  height: 100%;
+  overflow-x: auto;
+  padding: 16px;
+  align-items: flex-start;
+}
+
+.gik-column {
+  flex: 0 0 280px;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-secondary);
+  border-radius: 8px;
+  padding: 8px;
+  max-height: 100%;
+}
+
+.gik-column-header {
+  font-weight: 600;
+  font-size: 0.9em;
+  padding: 6px 4px 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.gik-card-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  min-height: 60px;
+  padding: 2px;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.gik-card-area.gik-drag-over {
+  background: var(--background-modifier-hover);
+}
+
+.gik-card {
+  background: var(--background-primary);
+  border-radius: 6px;
+  padding: 10px;
+  cursor: grab;
+  border: 1px solid var(--background-modifier-border);
+  transition: box-shadow 0.15s, opacity 0.15s;
+}
+
+.gik-card:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.gik-card.gik-dragging {
+  opacity: 0.4;
+}
+
+.gik-card.gik-closed {
+  opacity: 0.6;
+}
+
+.gik-card-header {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.gik-repo {
+  font-size: 0.72em;
+  color: var(--text-muted);
+  background: var(--background-secondary);
+  border-radius: 4px;
+  padding: 1px 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 140px;
+}
+
+.gik-num {
+  font-size: 0.8em;
+  color: var(--link-color);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gik-num:hover {
+  text-decoration: underline;
+}
+
+.gik-card-title {
+  font-size: 0.9em;
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+
+.gik-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.gik-label {
+  font-size: 0.7em;
+  background: var(--tag-background);
+  color: var(--tag-color);
+  border-radius: 10px;
+  padding: 1px 7px;
+}
+
+.gik-epic-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78em;
+  color: var(--text-muted);
+  border-radius: 4px;
+  padding: 3px 4px;
+  margin: 2px -4px -4px;
+}
+
+.gik-epic-footer.gik-drillable {
+  cursor: pointer;
+}
+
+.gik-epic-footer.gik-drillable:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.gik-mine {
+  font-weight: 600;
+  color: var(--text-normal);
+  white-space: nowrap;
+}
+
+.gik-all-muted {
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.gik-all-only {
+  color: var(--text-faint);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.gik-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 0;
+}
+
+.gik-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.gik-back:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.gik-crumb-title {
+  font-weight: 600;
+}
+
+.gik-crumb-link {
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.gik-crumb-link:hover {
+  color: var(--text-normal);
+  text-decoration: underline;
+}
+
+.gik-crumb-sep {
+  color: var(--text-faint);
+}
+
+.gik-crumb-count {
+  font-size: 0.8em;
+  color: var(--text-muted);
+  background: var(--background-secondary);
+  border-radius: 10px;
+  padding: 2px 8px;
+}
+
+.gik-progress-bar {
+  flex: 1;
+  height: 4px;
+  background: var(--background-modifier-border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.gik-progress-fill {
+  height: 100%;
+  background: var(--interactive-accent);
+  border-radius: 2px;
+  transition: width 0.3s;
+}

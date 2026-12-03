@@ -7,3 +7,6 @@
 **/herdr/plugins.json
 **/herdr/plugins/
 **/herdr/session*
+**/node_modules/
+.obsidian/github-issue-kanban/data.json
+.obsidian/github-issue-kanban/data.json.bak
