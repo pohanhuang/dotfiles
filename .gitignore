@@ -1,4 +1,5 @@
 **/.pi/
+.worktrees/
 **/herdr-client.log
 **/herdr-server.log
 **/release-notes.json
