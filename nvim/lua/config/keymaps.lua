@@ -38,7 +38,7 @@ vim.keymap.set(
 
 -- Terminal: horizontal at bottom
 vim.keymap.set({ "n", "t" }, "<c-t>", function()
-  Snacks.terminal(nil, { win = { position = "bottom" } })
+  Snacks.terminal({ vim.fn.exepath("zsh"), "-i" }, { win = { position = "bottom" } })
 end, { desc = "Terminal" })
 
 -- Pi agent terminal: start an interactive Zsh so its pi() wrapper runs first.
