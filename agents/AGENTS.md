@@ -17,6 +17,16 @@
 - No progress narration. Final response: root cause -> change -> validation.
 - Ask only when answer cannot be found in the repository.
 
+## Git commits
+
+- Every commit created by Pi must include a `Signed-off-by` trailer. Use
+  `git commit --signoff` (`-s`), including with `--amend`, even when a menu or
+  example commit command omits the flag. Use `--signoff` with cherry-pick/revert
+  when they create commits too.
+- Use the active Git committer identity; never invent a name or email.
+- Verify the resulting commit's `Signed-off-by` trailer before reporting success.
+  Sign-off is not GPG signing; do not change cryptographic signing settings.
+
 ## Workspace
 
 On startup read `.pi/<current-branch>/workspace.md` if it exists.
