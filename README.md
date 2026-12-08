@@ -130,15 +130,23 @@ Starship requires a [Nerd Font](https://www.nerdfonts.com) for the icons in `zsh
 ```sh
 curl -fsSL https://pi.dev/install.sh | sh
 zsh ~/.config/dotfiles/scripts/setup-pi.zsh
-
-pi install npm:@po.dev/pi-usage-dashboard
-pi install npm:@po.dev/pi-branch-workspace
-pi install npm:@po.dev/pi-ask-me
-pi install npm:@po.dev/pi-file-ref-links
-pi install npm:pi-claude-bridge
 ```
 
-The setup script configures Git to use `git/ignore` as the global excludes file, installs the local Pi skills, and copies `agents/AGENTS.md` to `~/.pi/agent/AGENTS.md`. Each zsh startup then updates that copy only when the repository version changes. The setup script requires `pi` to be installed first.
+Maintain required packages in [`agents/pi-packages.txt`](agents/pi-packages.txt).
+It includes the Pi extensions, Superpowers, and local skills. Blank lines and
+full-line comments are allowed; local `./` paths resolve from this repository.
+
+Both setup and the Zsh `pi` wrapper check Pi's user package inventory and install
+any missing or unregistered required packages. Already installed packages are
+not reinstalled, and extra packages are preserved. Each `pi` invocation then
+runs `pi update --all` before launching with your original arguments. Inventory,
+installation, or update failures stop the launch; network access may be needed.
+Calling `command pi` directly bypasses the wrapper.
+
+The setup script also configures Git to use `git/ignore` as the global excludes
+file and copies `agents/AGENTS.md` to `~/.pi/agent/AGENTS.md`. Each Zsh startup
+updates that copy only when the repository version changes. Pi must be installed
+first; source your Zsh configuration or open a new shell to load the wrapper.
 
 Private Pi sessions, credentials, and `~/.pi/agent/usage/events.jsonl` are intentionally not tracked.
 

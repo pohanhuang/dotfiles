@@ -10,6 +10,6 @@ command -v pi >/dev/null || {
 
 git config --global core.excludesFile "$repo_dir/git/ignore"
 
-pi install "$repo_dir/pi-skills"
+command zsh "$repo_dir/scripts/ensure-pi-packages.zsh"
 mkdir -p "$HOME/.pi/agent"
 cp "$repo_dir/agents/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"

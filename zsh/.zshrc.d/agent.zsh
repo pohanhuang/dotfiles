@@ -11,8 +11,10 @@ if [[ -f "$_dotfiles_dir/agents/keybindings.json" ]] &&
 fi
 unset _dotfiles_dir
 
-# Keep Pi current before running it.
+# Ensure required packages and keep Pi current before running it.
 pi() {
-  command pi update --all
+  local repo_dir="${${(%):-%x}:A:h:h:h}"
+  command zsh "$repo_dir/scripts/ensure-pi-packages.zsh" || return
+  command pi update --all || return
   command pi "$@"
 }
