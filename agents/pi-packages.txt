@@ -1,9 +1,11 @@
 # Required Pi packages, one source per line.
-# Local paths are relative to the dotfiles repository root.
+# Local package paths are relative to the dotfiles repository root.
+# Optional: package | preferred entrypoint files relative to the agent's extensions/.
+# If any preferred file exists, skip installation and disable package extensions.
 npm:@po.dev/pi-usage-dashboard
-npm:@po.dev/pi-branch-workspace
-npm:@po.dev/pi-ask-me
-npm:@po.dev/pi-file-ref-links
+npm:@po.dev/pi-branch-workspace | branch-workspace.ts branch-workspace/index.ts
+npm:@po.dev/pi-ask-me | pi-ask-me.ts pi-ask-me/index.ts
+npm:@po.dev/pi-file-ref-links | file-ref-links.ts file-ref-links/index.ts
 npm:pi-claude-bridge
 git:github.com/obra/superpowers
 ./pi-skills

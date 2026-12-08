@@ -135,6 +135,25 @@ zsh ~/.config/dotfiles/scripts/setup-pi.zsh
 Maintain required packages in [`agents/pi-packages.txt`](agents/pi-packages.txt).
 It includes the Pi extensions, Superpowers, and local skills. Blank lines and
 full-line comments are allowed; local `./` paths resolve from this repository.
+Python 3 is required for the local-extension preference check.
+
+An optional `|` lists preferred entrypoint files under the agent's `extensions/`
+directory (normally `~/.pi/agent/extensions`), for example:
+
+```text
+npm:@po.dev/pi-branch-workspace | branch-workspace.ts branch-workspace/index.ts
+```
+
+If any mapped file exists, including through a valid symlink, the installer uses
+that local extension and skips the fallback package. Broken symlinks do not count.
+If the counterpart is already registered, only its extension resources are
+disabled with `extensions: []`; other resource filters and settings are preserved.
+Original package entries are recorded in `dotfiles-package-preferences.json` in
+the agent directory and restored on the next invocation if the local file is
+removed. Overrides independently changed by the user are not blindly restored.
+Local extension files are never overwritten, moved, or deleted. Only explicit
+mappings count; unrelated extensions do not suppress package installation.
+`PI_CODING_AGENT_DIR` is respected for this preference check.
 
 Both setup and the Zsh `pi` wrapper check Pi's user package inventory and install
 any missing or unregistered required packages. Already installed packages are

@@ -54,7 +54,7 @@ else:
 '''
 
 
-class PiPackagesTest(unittest.TestCase):
+class PiPackageHarness(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -64,6 +64,7 @@ class PiPackagesTest(unittest.TestCase):
             "zsh/.zshrc.d/agent.zsh",
             "scripts/setup-pi.zsh",
             "scripts/ensure-pi-packages.zsh",
+            "scripts/pi-package-preferences.py",
             "agents/AGENTS.md",
         ):
             source = ROOT / relative
@@ -99,7 +100,7 @@ class PiPackagesTest(unittest.TestCase):
             "COMMAND_LOG": str(self.log),
             "PROJECT_PACKAGE": str(self.project),
         }
-        for name in ("FAIL_COMMAND", "LAUNCH_STATUS"):
+        for name in ("FAIL_COMMAND", "LAUNCH_STATUS", "PI_CODING_AGENT_DIR"):
             self.env.pop(name, None)
 
     def configured(self, source, path=None, exists=True):
@@ -125,6 +126,8 @@ class PiPackagesTest(unittest.TestCase):
     def calls(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()]
 
+
+class PiPackagesTest(PiPackageHarness):
     def test_missing_packages_are_installed_before_update_and_launch(self):
         result = self.run_wrapper("--continue", "a prompt with spaces")
         self.assertEqual(result.returncode, 0, result.stderr)
