@@ -1,7 +1,7 @@
 export interface PluginSettings {
-  githubToken: string;
   githubUsername: string;
   repositories: string[];
+  jiraBoardUrl: string;
   issueFolder: string;
   prFolder: string;
   statusProperty: string;
@@ -19,6 +19,9 @@ export interface PluginSettings {
   syncIntervalMinutes: number;
 }
 
+export const GITHUB_SECRET_ID = "task-kanban-github-pat";
+export const BASE_BOARD_VIEW_TYPE = "base-board";
+
 export const DEFAULT_BODY_TEMPLATE = `# Issue
 - {{url}}
 
@@ -33,9 +36,9 @@ export const DEFAULT_BODY_TEMPLATE = `# Issue
 `;
 
 export const DEFAULT_SETTINGS: PluginSettings = {
-  githubToken: "",
   githubUsername: "",
   repositories: [],
+  jiraBoardUrl: "https://jira.suse.com/secure/RapidBoard.jspa?rapidView=2168&projectKey=NVSHAS&quickFilter=9334",
   issueFolder: "Sources/GitHub/Issues",
   prFolder: "Sources/GitHub/Pull Requests",
   statusProperty: "status",
@@ -46,12 +49,23 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   basePath: "Bases/GitHub Issues.base",
   prReviewBasePath: "Bases/PR Review.base",
   ignoredPRRepos: [],
-  boardViewType: "kanban",
+  boardViewType: BASE_BOARD_VIEW_TYPE,
   doneStatus: "Done",
   skipClosedIssues: true,
   syncOnStartup: true,
   syncIntervalMinutes: 0,
 };
+
+export function normalizeBoardViewType(value?: string): string {
+  const type = value?.trim();
+  return !type || type === "kanban" ? BASE_BOARD_VIEW_TYPE : type;
+}
+
+export function readSettings(data: (Partial<PluginSettings> & { githubToken?: unknown }) | null | undefined) {
+  const { githubToken, ...saved } = data ?? {};
+  const settings = { ...DEFAULT_SETTINGS, ...saved, boardViewType: normalizeBoardViewType(saved.boardViewType) };
+  return { settings, removedLegacyToken: githubToken !== undefined };
+}
 
 /** Written only while the issue still has children of that kind; removed otherwise. */
 export const MINE_KEYS = ["sub_issues_mine", "sub_issues_mine_done"] as const;

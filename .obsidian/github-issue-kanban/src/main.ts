@@ -1,15 +1,18 @@
-import { Notice, Plugin, normalizePath } from "obsidian";
-import { DEFAULT_SETTINGS, PluginSettings } from "./types";
+import { Notice, Plugin, TFile, normalizePath } from "obsidian";
+import { DEFAULT_SETTINGS, GITHUB_SECRET_ID, PluginSettings, readSettings } from "./types";
 import { GitHubApi } from "./github-api";
 import { SyncManager } from "./sync";
 import { KanbanView, KANBAN_VIEW_TYPE } from "./kanban-view";
 import { SettingsTab } from "./settings-tab";
 import { LayoutMigrationModal, migrateVaultLayout } from "./vault-migration";
+import { jiraSecretId, syncJira } from "./jira-sync";
+import { attachProjectFilters } from "./project-filters";
 
 export default class GithubIssueKanban extends Plugin {
   settings: PluginSettings = DEFAULT_SETTINGS;
   private syncManager!: SyncManager;
   private syncInterval: number | null = null;
+  private jiraSyncing = false;
 
   async onload() {
     await this.loadSettings();
@@ -19,12 +22,12 @@ export default class GithubIssueKanban extends Plugin {
       new KanbanView(leaf, this.settings, this.syncManager)
     );
 
-    this.addRibbonIcon("layout-dashboard", "Open Issue Kanban", () => this.openKanban());
+    this.addRibbonIcon("layout-dashboard", "Open Task Board", () => this.openBase(this.settings.basePath));
 
     this.addCommand({
       id: "open-kanban",
-      name: "Open Kanban board",
-      callback: () => this.openKanban(),
+      name: "Open Task Board",
+      callback: () => this.openBase(this.settings.basePath),
     });
 
     this.addCommand({
@@ -40,8 +43,20 @@ export default class GithubIssueKanban extends Plugin {
     });
 
     this.addCommand({
+      id: "sync-jira-issues",
+      name: "Sync Jira issues",
+      callback: () => this.runJiraSync(),
+    });
+
+    this.addCommand({
+      id: "open-pr-review-board",
+      name: "Open PR Review Board",
+      callback: () => this.openBase(this.settings.prReviewBasePath),
+    });
+
+    this.addCommand({
       id: "write-base-file",
-      name: "Regenerate .base file (discards Bases UI tweaks)",
+      name: "Regenerate boards (discards Bases UI tweaks)",
       callback: () => this.writeBase(),
     });
 
@@ -62,6 +77,7 @@ export default class GithubIssueKanban extends Plugin {
 
     this.addSettingTab(new SettingsTab(this.app, this));
     this.watchSubIssues();
+    this.watchTaskBoards();
 
     if (this.settings.syncOnStartup) {
       this.app.workspace.onLayoutReady(() => this.runSync());
@@ -76,7 +92,9 @@ export default class GithubIssueKanban extends Plugin {
   }
 
   async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const { settings, removedLegacyToken } = readSettings(await this.loadData());
+    this.settings = settings;
+    if (removedLegacyToken) await this.saveData(settings);
   }
 
   async saveSettings() {
@@ -97,13 +115,14 @@ export default class GithubIssueKanban extends Plugin {
   }
 
   private async runPRSync() {
-    if (!this.settings.githubToken || !this.settings.githubUsername) {
-      new Notice("GitHub Issue Kanban: set token and username in settings.");
+    const token = this.app.secretStorage?.getSecret(GITHUB_SECRET_ID);
+    if (!token || !this.settings.githubUsername) {
+      new Notice("Task Kanban: save your GitHub token and set your username in settings.");
       return;
     }
     const notice = new Notice("Syncing GitHub PRs…", 0);
     try {
-      const api = new GitHubApi(this.settings.githubToken);
+      const api = new GitHubApi(token);
       const { written, failed } = await this.syncManager.syncPRsOnly(api, (msg) => {
         notice.setMessage(msg);
       });
@@ -119,18 +138,19 @@ export default class GithubIssueKanban extends Plugin {
   }
 
   private async runSync() {
-    if (!this.settings.githubToken || !this.settings.githubUsername) {
-      new Notice("GitHub Issue Kanban: set token and username in settings.");
+    const token = this.app.secretStorage?.getSecret(GITHUB_SECRET_ID);
+    if (!token || !this.settings.githubUsername) {
+      new Notice("Task Kanban: save your GitHub token and set your username in settings.");
       return;
     }
     if (this.settings.repositories.length === 0) {
-      new Notice("GitHub Issue Kanban: add at least one repository in settings.");
+      new Notice("Task Kanban: add at least one GitHub repository in settings.");
       return;
     }
 
     const notice = new Notice("Syncing GitHub issues…", 0);
     try {
-      const api = new GitHubApi(this.settings.githubToken);
+      const api = new GitHubApi(token);
       const { written, skipped, prsWritten, prsFailed } = await this.syncManager.sync(api, (msg) => {
         notice.setMessage(msg);
       });
@@ -153,6 +173,25 @@ export default class GithubIssueKanban extends Plugin {
     } catch (e) {
       notice.setMessage(`Sync failed: ${(e as Error).message}`);
       setTimeout(() => notice.hide(), 5000);
+    }
+  }
+
+  private async runJiraSync() {
+    if (this.jiraSyncing) return;
+    this.jiraSyncing = true;
+    const notice = new Notice("Syncing Jira issues…", 0);
+    try {
+      if (!this.app.secretStorage) throw new Error("Update to Obsidian 1.11.4 or later for Jira token storage.");
+      const settings = { ...this.settings };
+      const token = this.app.secretStorage.getSecret(jiraSecretId(settings.jiraBoardUrl));
+      if (!token) throw new Error("Save a personal access token for this Jira server in plugin settings.");
+      const count = await syncJira(this.app, settings, token);
+      notice.setMessage(`Synced ${count} Jira issue${count === 1 ? "" : "s"}.`);
+    } catch (e) {
+      notice.setMessage(`Jira sync failed: ${(e as Error).message}`);
+    } finally {
+      this.jiraSyncing = false;
+      setTimeout(() => notice.hide(), 6000);
     }
   }
 
@@ -194,15 +233,42 @@ export default class GithubIssueKanban extends Plugin {
     }
   }
 
-  private async openKanban() {
-    const existing = this.app.workspace.getLeavesOfType(KANBAN_VIEW_TYPE);
-    if (existing.length > 0) {
-      this.app.workspace.revealLeaf(existing[0]);
-      return;
+  private watchTaskBoards() {
+    const { workspace } = this.app;
+    const attached = new Map<HTMLElement, () => void>();
+    const refresh = () => {
+      const path = normalizePath(this.settings.basePath);
+      const roots = new Set(workspace.getLeavesOfType("bases")
+        .filter((leaf) => leaf.getViewState().state?.file === path)
+        .map((leaf) => leaf.view.containerEl));
+      for (const [root, detach] of attached) {
+        if (roots.has(root)) continue;
+        detach();
+        attached.delete(root);
+      }
+      for (const root of roots) {
+        if (!attached.has(root)) attached.set(root, attachProjectFilters(root));
+      }
+    };
+    this.registerEvent(workspace.on("file-open", refresh));
+    this.registerEvent(workspace.on("layout-change", refresh));
+    workspace.onLayoutReady(refresh);
+    this.register(() => attached.forEach((detach) => detach()));
+  }
+
+  private async openBase(configuredPath: string) {
+    const path = normalizePath(configuredPath);
+    const { vault, workspace } = this.app;
+    try {
+      if (!vault.getAbstractFileByPath(path)) await this.syncManager.writeBaseFile();
+      const file = vault.getAbstractFileByPath(path);
+      if (!(file instanceof TFile)) throw new Error(`Could not find ${path}`);
+      const open = workspace.getLeavesOfType("bases").find((leaf) => leaf.getViewState().state?.file === path);
+      if (open) await workspace.revealLeaf(open);
+      else await workspace.getLeaf("tab").openFile(file);
+    } catch (e) {
+      new Notice(`Could not open board: ${(e as Error).message}`);
     }
-    const leaf = this.app.workspace.getLeaf("tab");
-    await leaf.setViewState({ type: KANBAN_VIEW_TYPE, active: true });
-    this.app.workspace.revealLeaf(leaf);
   }
 
   private refreshKanban() {

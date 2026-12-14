@@ -11,3 +11,4 @@
 **/node_modules/
 .obsidian/github-issue-kanban/data.json
 .obsidian/github-issue-kanban/data.json.bak
+.obsidian/github-issue-kanban/.tmp/

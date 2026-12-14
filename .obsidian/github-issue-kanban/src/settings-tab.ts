@@ -1,27 +1,53 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type GithubIssueKanban from "./main";
+import { jiraSecretId } from "./jira-sync";
+import { GITHUB_SECRET_ID, normalizeBoardViewType } from "./types";
 
 export class SettingsTab extends PluginSettingTab {
   constructor(app: App, private plugin: GithubIssueKanban) {
     super(app, plugin);
   }
 
+  private addTokenSetting(service: "GitHub" | "Jira", secretId: () => string) {
+    const setting = new Setting(this.containerEl).setName(`${service} personal access token`);
+    const secrets = this.app.secretStorage;
+    if (!secrets) {
+      setting.setDesc("Requires Obsidian 1.11.4 or later.");
+      return;
+    }
+
+    const storage = service === "Jira" ? "Obsidian Secret Storage for the Jira server in the board URL" : "Obsidian Secret Storage";
+    let input: HTMLInputElement;
+    setting
+      .setDesc(`Stored in ${storage}. Leave blank to keep the existing token.`)
+      .addText((t) => {
+        input = t.inputEl;
+        input.type = "password";
+        input.autocomplete = "off";
+      })
+      .addButton((button) => button.setButtonText("Save token").onClick(() => {
+        const token = input.value.trim();
+        if (!token) return;
+        try {
+          const id = secretId();
+          try {
+            secrets.setSecret(id, token);
+          } catch {
+            throw new Error("Obsidian Secret Storage could not save the token.");
+          }
+          input.value = "";
+          new Notice(`${service} token saved.`);
+        } catch (e) {
+          new Notice(`Could not save the ${service} token: ${(e as Error).message}`);
+        }
+      }));
+  }
+
   display() {
     const { containerEl } = this;
     containerEl.empty();
 
-    new Setting(containerEl)
-      .setName("GitHub token")
-      .setDesc("Personal access token with repo read scope.")
-      .addText((t) =>
-        t
-          .setPlaceholder("ghp_...")
-          .setValue(this.plugin.settings.githubToken)
-          .onChange(async (v) => {
-            this.plugin.settings.githubToken = v.trim();
-            await this.plugin.saveSettings();
-          })
-      );
+    this.addTokenSetting("GitHub", () => GITHUB_SECRET_ID);
 
     new Setting(containerEl)
       .setName("GitHub username")
@@ -86,6 +112,18 @@ export class SettingsTab extends PluginSettingTab {
           })
       );
 
+    new Setting(containerEl).setName("Jira").setHeading();
+
+    new Setting(containerEl)
+      .setName("Jira board URL")
+      .setDesc("Jira Data Center RapidBoard link with the quick filter selected.")
+      .addText((t) => t.setValue(this.plugin.settings.jiraBoardUrl).onChange(async (v) => {
+        this.plugin.settings.jiraBoardUrl = v.trim();
+        await this.plugin.saveSettings();
+      }));
+
+    this.addTokenSetting("Jira", () => jiraSecretId(this.plugin.settings.jiraBoardUrl));
+
     new Setting(containerEl).setName("Board").setHeading();
 
     new Setting(containerEl)
@@ -144,8 +182,8 @@ export class SettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Base file path")
-      .setDesc("Generated .base file, rewritten on every sync.")
+      .setName("Task Board Base path")
+      .setDesc("Generated only if missing; existing Bases customizations are preserved.")
       .addText((t) =>
         t.setValue(this.plugin.settings.basePath).onChange(async (v) => {
           this.plugin.settings.basePath = v.trim() || "Bases/GitHub Issues.base";
@@ -155,10 +193,10 @@ export class SettingsTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Board view type")
-      .setDesc("kanban for Base Board, kanbase for Kanbase.")
+      .setDesc("base-board for Base Board, kanbase for Kanbase.")
       .addText((t) =>
         t.setValue(this.plugin.settings.boardViewType).onChange(async (v) => {
-          this.plugin.settings.boardViewType = v.trim() || "kanban";
+          this.plugin.settings.boardViewType = normalizeBoardViewType(v);
           await this.plugin.saveSettings();
         })
       );
@@ -167,7 +205,7 @@ export class SettingsTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Skip closed issues")
-      .setDesc("Once an issue is recorded as closed, stop rewriting its note.")
+      .setDesc("Skip rewriting closed issues until their upstream metadata changes.")
       .addToggle((t) =>
         t.setValue(this.plugin.settings.skipClosedIssues).onChange(async (v) => {
           this.plugin.settings.skipClosedIssues = v;

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "test": "esbuild tests/pr-relations.test.ts --bundle --platform=node --format=cjs --outfile=.tmp/pr-relations.test.cjs && node --test .tmp/pr-relations.test.cjs"
+    "test": "esbuild tests/*.test.ts --bundle --platform=node --format=cjs --outdir=.tmp --out-extension:.js=.cjs && node --test .tmp/*.test.cjs"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

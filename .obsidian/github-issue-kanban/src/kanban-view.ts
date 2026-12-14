@@ -34,7 +34,7 @@ export class KanbanView extends ItemView {
   }
 
   getViewType() { return KANBAN_VIEW_TYPE; }
-  getDisplayText() { return "Issue Kanban"; }
+  getDisplayText() { return "GitHub Board"; }
   getIcon() { return "layout-dashboard"; }
 
   async onOpen() { await this.render(); }

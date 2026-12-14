@@ -2,6 +2,7 @@ import { App, TFile, normalizePath, parseYaml, stringifyYaml } from "obsidian";
 import { GitHubApi } from "./github-api";
 import { PrSyncManager } from "./pr-sync";
 import { replaceManagedBlock } from "./pr-relations";
+import { prReviewBase, taskBase } from "./boards";
 import {
   PluginSettings,
   GitHubIssue,
@@ -45,11 +46,12 @@ export class SyncManager {
     try {
       for (const { repo, issue } of fetched) {
         const existing = index.get(issue.html_url);
-        const file = this.isSettled(issue, existing)
+        const settled = this.isSettled(issue, existing);
+        const file = settled
           ? existing
           : await this.upsert(repo, issue, existing, children.get(issue.html_url) ?? [], index);
         if (file) syncedIssues.push({ file, url: issue.html_url, repo, number: issue.number });
-        if (this.isSettled(issue, existing)) skipped++;
+        if (settled) skipped++;
         else written++;
       }
       const prManager = new PrSyncManager(this.app, this.settings);
@@ -115,13 +117,14 @@ export class SyncManager {
     return fm?.[this.settings.statusProperty] === this.settings.doneStatus;
   }
 
-  /** A closed issue whose note already matches GitHub will never change again. */
+  /** Skip an already-synced closed issue until its upstream metadata changes. */
   private isSettled(issue: GitHubIssue, existing: TFile | undefined): boolean {
     if (!this.settings.skipClosedIssues || !existing) return false;
     if (issue.state !== "closed") return false;
     const fm = this.app.metadataCache.getFileCache(existing)?.frontmatter;
     if (fm?.["github_state"] !== "closed") return false;
-    return (fm?.["parent_issue"] ?? null) === this.toHtmlUrl(issue.parent_issue_url);
+    return fm.issue_updated_at === issue.updated_at &&
+      (fm.parent_issue ?? null) === this.toHtmlUrl(issue.parent_issue_url);
   }
 
   /** Match notes by github_url frontmatter, so renames and manual notes still link up. */
@@ -149,6 +152,7 @@ export class SyncManager {
       assignees: issue.assignees.map((a) => a.login),
       labels: issue.labels.map((l) => l.name),
       parent_issue: this.toHtmlUrl(issue.parent_issue_url),
+      issue_updated_at: issue.updated_at,
       synced_at: new Date().toISOString(),
     };
     const parent = githubFields.parent_issue as string | null;
@@ -387,89 +391,9 @@ export class SyncManager {
 
   async writeBaseFile(force = false): Promise<string | null> {
     const path = normalizePath(this.settings.basePath);
-    const { issueFolder, prFolder, statusProperty, columns, boardViewType, categoryValue } = this.settings;
-    const issueFilter = [`file.folder == "${issueFolder}"`, `category.contains("${categoryValue}")`];
-    const base = {
-      formulas: {
-        progress: `if(sub_issues_mine, sub_issues_mine_done + "/" + sub_issues_mine, "")`,
-        progress_all: `if(sub_issues_total, sub_issues_closed + "/" + sub_issues_total, "")`,
-      },
-      properties: {
-        [statusProperty]: { displayName: "Status" },
-        "formula.progress": { displayName: "Mine" },
-        "formula.progress_all": { displayName: "All" },
-        github_state: { displayName: "GitHub" },
-      },
-      views: [
-        {
-          type: boardViewType,
-          name: "Board",
-          filters: { and: issueFilter },
-          groupBy: { property: statusProperty, direction: "ASC" },
-          sort: [
-            { property: statusProperty, direction: "ASC" },
-            { property: "file.name", direction: "DESC" },
-          ],
-          boardColumns: columns,
-          columnColors: {
-            "Backlog": "#6e7681",
-            "In Progress": "#1f6feb",
-            "Help Test": "#d29922",
-            "In Review": "#db6d28",
-            "Done": "#238636",
-            "Take Notes": "#1b7c83",
-            "Drop": "#6e7681",
-          },
-          cardTitleProperty: "board_title",
-          hideEmptyGroups: false,
-          cardOpenBehavior: "active",
-        },
-        {
-          type: "table",
-          name: "Epics",
-          filters: { and: [...issueFilter, "sub_issues_total"] },
-          order: [
-            "file.name",
-            statusProperty,
-            "formula.progress",
-            "formula.progress_all",
-            "repo",
-          ],
-        },
-        {
-          type: "table",
-          name: "All",
-          filters: { and: issueFilter },
-          order: ["file.name", statusProperty, "github_state", "formula.progress", "repo"],
-          sort: [{ property: "number", direction: "DESC" }],
-        },
-      ],
-    };
-
-    await this.writeYamlBase(path, base, force);
-
+    await this.writeYamlBase(path, taskBase(this.settings), force);
     const prReviewPath = normalizePath(this.settings.prReviewBasePath);
-    const prReviewBase = {
-      filters: { and: [`file.folder == "${prFolder}"`, `review_status != "ignored"`] },
-      views: [
-        {
-          type: "kanban",
-          name: "Review Board",
-          groupBy: { property: "review_status", direction: "ASC" },
-          boardColumns: ["open", "In Progress", "merged"],
-          columnColors: {
-            open: "#238636",
-            "In Progress": "#d29922",
-            merged: "#8957e5",
-          },
-          cardTitleProperty: "title",
-          hideEmptyGroups: false,
-          cardOpenBehavior: "active",
-          sort: [{ property: "number", direction: "DESC" }],
-        },
-      ],
-    };
-    await this.writeYamlBase(prReviewPath, prReviewBase, force);
+    await this.writeYamlBase(prReviewPath, prReviewBase(this.settings), force);
 
     return path;
   }

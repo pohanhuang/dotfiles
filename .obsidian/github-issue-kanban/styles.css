@@ -220,3 +220,18 @@
   border-radius: 2px;
   transition: width 0.3s;
 }
+
+.gik-project-filters .base-board-filter-bar:has(.gik-project-pill) {
+  display: flex;
+}
+
+.gik-project-filters .base-board-filter-pill:not(.gik-project-pill),
+.gik-project-filters .base-board-card-tag:not(.gik-project-card-tag),
+.gik-project-filters .base-board-tag-container:not(:has(.gik-project-card-tag)) {
+  display: none;
+}
+
+.gik-project-filters .gik-project-card-tag {
+  cursor: pointer;
+  text-decoration: underline;
+}

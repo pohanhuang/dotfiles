@@ -1,0 +1,4 @@
+/* Keep an active tag filter visible so it can still be cleared. */
+.base-board-filter-bar:not(:has(.base-board-filter-clear)) {
+  display: none;
+}

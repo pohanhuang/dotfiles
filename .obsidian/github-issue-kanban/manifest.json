@@ -1,9 +1,9 @@
 {
   "id": "github-issue-kanban",
-  "name": "GitHub Issue Kanban",
+  "name": "Task Kanban",
   "version": "0.1.0",
   "minAppVersion": "1.4.0",
-  "description": "Sync GitHub issues assigned to you and manage them in a local Kanban board.",
+  "description": "Sync GitHub issues, pull requests, and Jira issues into Obsidian. Organize them locally without writing back.",
   "author": "pohanhuang",
   "isDesktopOnly": true
 }
