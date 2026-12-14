@@ -164,7 +164,10 @@ Calling `command pi` directly bypasses the wrapper.
 
 The setup script also configures Git to use `git/ignore` as the global excludes
 file and copies `agents/AGENTS.md` to `~/.pi/agent/AGENTS.md`. Each Zsh startup
-updates that copy only when the repository version changes. Pi must be installed
+updates that copy only when the repository version changes. It also links `agents/rules`
+and the `scoped-rules` extension into `~/.pi/agent`; `rules/<name>.md` is loaded whenever
+the working directory has a path segment named `<name>` (for example `*/harvester/*`).
+Pi must be installed
 first; source your Zsh configuration or open a new shell to load the wrapper.
 
 Private Pi sessions, credentials, and `~/.pi/agent/usage/events.jsonl` are intentionally not tracked.
