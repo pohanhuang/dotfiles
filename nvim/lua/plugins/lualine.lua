@@ -6,7 +6,7 @@ return {
       {
         function()
           local t = vim.b.snacks_terminal
-          if t and t.cmd == "pi" then return "PI" end
+          if t and type(t.cmd) == "table" and t.cmd[#t.cmd] == "pi" then return "PI" end
           return require("lualine.utils.mode").get_mode()
         end,
       },
