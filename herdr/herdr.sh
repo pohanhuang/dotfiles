@@ -43,7 +43,12 @@ _herdr_ensure_server() {
   echo "herdr: starting server..."
   _herdr_write_config "$(tput cols)" "$(tput lines)"
   local _login_shell
-  _login_shell=$(getent passwd "$USER" | cut -d: -f7)
+  if command -v getent >/dev/null 2>&1; then
+    _login_shell=$(getent passwd "$USER" | cut -d: -f7)
+  else # macOS has no getent
+    _login_shell=$(dscl . -read "/Users/$USER" UserShell 2>/dev/null | awk '{print $2}')
+  fi
+  _login_shell=${_login_shell:-$SHELL}
   if command -v setsid >/dev/null 2>&1; then
     SHELL="$_login_shell" HERDR_CONFIG_PATH="$_HERDR_SERVER_CFG" setsid herdr server >/dev/null 2>&1 &
   else
