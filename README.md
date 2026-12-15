@@ -158,9 +158,11 @@ mappings count; unrelated extensions do not suppress package installation.
 Both setup and the Zsh `pi` wrapper check Pi's user package inventory and install
 any missing or unregistered required packages. Already installed packages are
 not reinstalled, and extra packages are preserved. Each `pi` invocation then
-runs `pi update --all` before launching with your original arguments. Inventory,
-installation, or update failures stop the launch; network access may be needed.
-Calling `command pi` directly bypasses the wrapper.
+runs `pi update --all` before launching. With no arguments in a terminal, `pi`
+submits `/skill:using-superpowers` as the first prompt, making a model request
+immediately. Explicit arguments and non-interactive launches are passed through
+unchanged. Inventory, installation, or update failures stop the launch; network
+access may be needed. Calling `command pi` directly bypasses the wrapper.
 
 The setup script also configures Git to use `git/ignore` as the global excludes
 file and copies `agents/AGENTS.md` to `~/.pi/agent/AGENTS.md`. Each Zsh startup

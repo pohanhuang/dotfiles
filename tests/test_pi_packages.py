@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import pty
 import shutil
 import subprocess
 import tempfile
@@ -24,9 +25,10 @@ state_path = Path(os.environ["PACKAGE_STATE"])
 state = json.loads(state_path.read_text())
 with open(os.environ["COMMAND_LOG"], "a") as log:
     log.write(json.dumps(args) + "\n")
-if args[0] == os.environ.get("FAIL_COMMAND"):
+command = args[0] if args else ""
+if command == os.environ.get("FAIL_COMMAND"):
     sys.exit(23)
-if args[0] == "list":
+if command == "list":
     print("User packages:")
     for source, path in state.items():
         print("  " + source)
@@ -35,7 +37,7 @@ if args[0] == "list":
     print("\nProject packages:")
     print("  npm:project-only")
     print("    " + os.environ["PROJECT_PACKAGE"])
-elif args[0] == "install":
+elif command == "install":
     source = args[1]
     if source.startswith("/"):
         path = Path(source)
@@ -47,7 +49,7 @@ elif args[0] == "install":
         path.mkdir(parents=True, exist_ok=True)
     state[source] = str(path)
     state_path.write_text(json.dumps(state))
-elif args[0] == "update":
+elif command == "update":
     pass
 else:
     sys.exit(int(os.environ.get("LAUNCH_STATUS", "0")))
@@ -116,11 +118,12 @@ class PiPackageHarness(unittest.TestCase):
         self.configured("git:github.com/obra/superpowers")
         self.configured("../../dotfiles with spaces/pi-skills", self.repo / "pi-skills")
 
-    def run_wrapper(self, *args):
+    def run_wrapper(self, *args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE):
         return subprocess.run(
             ["zsh", "-fc", 'source "$1"; shift; pi "$@"', "test",
              str(self.repo / "zsh/.zshrc.d/agent.zsh"), *args],
-            cwd=self.base, env=self.env, text=True, capture_output=True,
+            cwd=self.base, env=self.env, text=True, stdin=stdin, stdout=stdout,
+            stderr=subprocess.PIPE,
         )
 
     def calls(self):
@@ -128,6 +131,25 @@ class PiPackageHarness(unittest.TestCase):
 
 
 class PiPackagesTest(PiPackageHarness):
+    def test_bare_terminal_launch_submits_superpowers_skill(self):
+        self.complete_inventory()
+        master, terminal = pty.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, terminal)
+        result = self.run_wrapper(stdin=terminal, stdout=terminal)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls()[-2:], [["update", "--all"],
+                                             ["/skill:using-superpowers"]])
+
+    def test_bare_launch_with_redirected_stdin_does_not_add_a_prompt(self):
+        self.complete_inventory()
+        master, terminal = pty.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, terminal)
+        result = self.run_wrapper(stdout=terminal)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls()[-1], [])
+
     def test_missing_packages_are_installed_before_update_and_launch(self):
         result = self.run_wrapper("--continue", "a prompt with spaces")
         self.assertEqual(result.returncode, 0, result.stderr)

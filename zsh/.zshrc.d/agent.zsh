@@ -16,5 +16,8 @@ pi() {
   local repo_dir="${${(%):-%x}:A:h:h:h}"
   command zsh "$repo_dir/scripts/ensure-pi-packages.zsh" || return
   command pi update --all || return
+  if (( $# == 0 )) && [[ -t 0 && -t 1 ]]; then
+    set -- '/skill:using-superpowers'
+  fi
   command pi "$@"
 }
